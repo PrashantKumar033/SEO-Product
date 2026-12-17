@@ -1,0 +1,15 @@
+# Private staging only — no public deployment
+
+This local beta is intentionally restricted to loopback. It is not suitable for public proxying. Do not create Nginx sites or certificates for this beta. This process does not touch existing services but consumes some CPU/RAM/disk.
+
+1. Rotate previously exposed credentials; do not transmit secrets to chat. Check VPS memory pressure (`free -h`, `vmstat 1 5`). If ongoing swap activity or memory shortage exists, use a separate test machine instead.
+2. Upload this release ZIP to a new private upload folder (not an existing website). Extract there; examine the installer first.
+3. Verify available Node binaries (`find /root/.nvm/versions/node -type f -path '*/bin/node'`). Do not globally upgrade Node. Choose actual absolute Node 22.13+ path.
+4. From the extracted release directory, run `sudo bash deployment/install-private-staging.sh /actual/path/to/node`. The script refuses conflicting directories/service/user/port. It copies the Node binary, not existing node_modules. It has not been executed on the target VPS. If the script fails after partial setup, inspect new named resources; do not rerun blindly or delete other applications.
+5. On the laptop, use `ssh -N -L 4387:127.0.0.1:4387 root@148.135.136.134`. Keep the terminal open. Browse `http://127.0.0.1:4387/audit` or `/visibility`. If local port is occupied, stop and resolve it; do not use an alternate local port without updating Host/origin and verification URLs.
+6. On VPS, test account verification messages are available only to authorized operators: `cd /var/www/itsoftexpert-search-intelligence-staging-v040 && sudo -u expertsearchstage ./runtime/node --env-file-if-exists=.env scripts/mail.mjs` (the `.env` PORT and DATA_DIR must match the service; use `sudo -u expertsearchstage env PORT=4387 DATA_DIR=/var/www/itsoftexpert-search-intelligence-staging-v040/data ./runtime/node --env-file-if-exists=.env scripts/mail.mjs` for the exact service configuration). Open the link on the laptop while the SSH tunnel is running.
+7. Edit only the new staging `.env` as root if Gemini text API access is required; keep the permissions. Restart only `itsoftexpert-search-intelligence-staging-v040`. Service forces paid AI and grounding off. No real billing or SMTP is used.
+8. Logs: `journalctl -u itsoftexpert-search-intelligence-staging-v040 -n 50 --no-pager`.
+9. Rollback: `systemctl stop itsoftexpert-search-intelligence-staging-v040` (and `systemctl disable itsoftexpert-search-intelligence-staging-v040` only if you enabled it). No other project stops. Keep files/data for inspection. No automatic deletion.
+
+Public launch requires completed production migration, actual secure SSO between the two product domains, SMTP, reverse proxy and TLS design, resource isolation for browser scanning, backups and tested restore, billing decision, live integration verification, full browser flows and production security review. Never bypass the guard by running NODE_ENV=development on a public listener or proxy.

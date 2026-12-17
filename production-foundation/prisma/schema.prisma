@@ -1,0 +1,255 @@
+// Target schema draft for Prisma 7+ and PostgreSQL. Validate/generate and migrate
+// against an isolated test database before connecting any application.
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum ProductCode {
+  audit
+  visibility
+}
+enum WorkspaceRole {
+  owner
+  admin
+  analyst
+  viewer
+}
+enum RunStatus {
+  queued
+  running
+  completed
+  partial
+  failed
+  cancelled
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  email String @unique
+  name String
+  // New identity integration must be implemented; do not import local passwords or sessions.
+  identitySubject String? @unique
+  verifiedAt DateTime?
+  platformAdmin Boolean @default(false)
+  createdAt DateTime @default(now())
+  memberships WorkspaceMember[]
+  sessions Session[]
+  tokens AccountToken[]
+}
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  @@index([userId,expiresAt])
+}
+model AccountToken {
+  hash String @id
+  userId String @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  kind String
+  expiresAt DateTime
+  usedAt DateTime?
+}
+model Workspace {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  createdAt DateTime @default(now())
+  members WorkspaceMember[]
+  invitations WorkspaceInvitation[]
+  projects Project[]
+  entitlements ProductEntitlement[]
+  subscriptions Subscription[]
+  usage UsageLedger[]
+  notifications Notification[]
+  logs AuditLog[]
+}
+model WorkspaceMember {
+  workspaceId String @db.Uuid
+  userId String @db.Uuid
+  role WorkspaceRole
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@id([workspaceId,userId])
+  @@index([userId])
+}
+model WorkspaceInvitation {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+  email String
+  role WorkspaceRole
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  @@index([workspaceId,email])
+}
+model Project {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Restrict)
+  domain String
+  brand String
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  domains ProjectDomain[]
+  auditRuns AuditRun[]
+  visibilityRuns VisibilityRun[]
+  tracking TrackingConfiguration?
+  schedules MonitoringSchedule[]
+  @@unique([workspaceId,domain])
+  @@unique([workspaceId,id])
+}
+model ProjectDomain {
+  projectId String @db.Uuid
+  project Project @relation(fields:[projectId], references:[id], onDelete:Cascade)
+  domain String
+  verifiedAt DateTime?
+  @@id([projectId,domain])
+}
+model Product {
+  code ProductCode @id
+  name String
+  entitlements ProductEntitlement[]
+}
+model ProductEntitlement {
+  workspaceId String @db.Uuid
+  productCode ProductCode
+  enabled Boolean @default(false)
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+  product Product @relation(fields:[productCode], references:[code], onDelete:Restrict)
+  @@id([workspaceId,productCode])
+}
+model Plan {
+  code String @id
+  displayName String
+  auditLimit Int
+  visibilityLimit Int
+  pageLimit Int
+  subscriptions Subscription[]
+}
+model Subscription {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Restrict)
+  planCode String
+  plan Plan @relation(fields:[planCode], references:[code], onDelete:Restrict)
+  status String
+  providerSubscriptionId String? @unique
+  providerCustomerId String?
+  periodEnd DateTime?
+  updatedAt DateTime @updatedAt
+  @@index([workspaceId,status])
+}
+model UsageLedger {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Restrict)
+  product ProductCode
+  units Int
+  reservationKey String @unique
+  createdAt DateTime @default(now())
+  @@index([workspaceId,product,createdAt])
+}
+model AuditRun {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  projectId String @db.Uuid
+  project Project @relation(fields:[workspaceId,projectId], references:[workspaceId,id], onDelete:Restrict)
+  status RunStatus @default(queued)
+  input Json
+  result Json?
+  error String?
+  createdAt DateTime @default(now())
+  finishedAt DateTime?
+  @@index([workspaceId,projectId,createdAt])
+}
+model VisibilityRun {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  projectId String @db.Uuid
+  project Project @relation(fields:[workspaceId,projectId], references:[workspaceId,id], onDelete:Restrict)
+  status RunStatus @default(queued)
+  input Json
+  result Json?
+  error String?
+  createdAt DateTime @default(now())
+  finishedAt DateTime?
+  @@index([workspaceId,projectId,createdAt])
+}
+model TrackingConfiguration {
+  projectId String @id @db.Uuid
+  project Project @relation(fields:[projectId], references:[id], onDelete:Cascade)
+  prompts Json
+  competitors Json
+  providers Json
+  region String
+  language String
+  updatedAt DateTime @updatedAt
+}
+model MonitoringSchedule {
+  projectId String @db.Uuid
+  project Project @relation(fields:[projectId], references:[id], onDelete:Cascade)
+  product ProductCode
+  intervalDays Int
+  nextAt DateTime
+  enabled Boolean @default(false)
+  @@id([projectId,product])
+  @@index([enabled,nextAt])
+}
+model JobExecution {
+  id String @id @default(uuid()) @db.Uuid
+  idempotencyKey String @unique
+  workspaceId String @db.Uuid
+  product ProductCode
+  runId String @db.Uuid
+  status RunStatus
+  attempts Int @default(0)
+  errorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([workspaceId,product,status])
+}
+model ProviderConfiguration {
+  id String @id @default(uuid()) @db.Uuid
+  provider String @unique
+  model String
+  // Reference only; secrets must live in server-side secret storage.
+  secretRef String
+  enabled Boolean @default(false)
+}
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+  kind String
+  payload Json
+  createdAt DateTime @default(now())
+  readAt DateTime?
+}
+model AuditLog {
+  id BigInt @id @default(autoincrement())
+  workspaceId String? @db.Uuid
+  workspace Workspace? @relation(fields:[workspaceId], references:[id], onDelete:SetNull)
+  actorId String? @db.Uuid
+  action String
+  subject String?
+  createdAt DateTime @default(now())
+  @@index([workspaceId,createdAt])
+}
+model ProviderBudgetReservation {
+  id String @id @default(uuid()) @db.Uuid
+  provider String
+  units Int
+  createdAt DateTime @default(now())
+  @@index([provider,createdAt])
+}
+model BillingEvent {
+  id String @id
+  provider String
+  receivedAt DateTime @default(now())
+}

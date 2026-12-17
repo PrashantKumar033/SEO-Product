@@ -1,0 +1,4 @@
+'use client';
+import { compareAudits } from '../../../../src/audit-comparison.mjs';
+import { FindingCards } from './finding-cards';
+export function FindingComparison({current,previous}:{current:any;previous:any}){const result=compareAudits(current,previous);return <section className="panel"><h2>What changed since the previous check?</h2><p>{result.reason}</p>{result.comparable&&<><p>{result.sharedPages} pages checked in both samples. {result.excludedPages} pages excluded because they were not observed in both.</p><div className="comparison-counts"><span>{result.new.length} new</span><span>{result.resolved.length} resolved</span><span>{result.recurring.length} recurring</span></div>{[['New findings',result.new],['Resolved findings',result.resolved],['Recurring findings',result.recurring]].map(([label,issues])=><details key={String(label)}><summary>{String(label)}</summary><FindingCards issues={issues as any}/></details>)}</>}</section>;}

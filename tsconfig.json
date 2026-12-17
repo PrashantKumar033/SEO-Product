@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "strict": true, "esModuleInterop": true, "skipLibCheck": true,
+    "experimentalDecorators": true, "emitDecoratorMetadata": true,
+    "allowJs": true, "checkJs": false, "resolveJsonModule": true,
+    "types": ["node"], "noUncheckedIndexedAccess": true
+  },
+  "include": ["apps/api/**/*.ts", "apps/worker/**/*.ts", "packages/**/*.ts", "scripts/*.ts", "tests/production/*.ts"],
+  "exclude": ["node_modules", "packages/database/generated", "apps/web", "dist"]
+}

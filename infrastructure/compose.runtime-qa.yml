@@ -1,0 +1,23 @@
+name: expert-search-runtime-qa
+x-app: &app
+  image: expert-search:1.0.0-rc.1-local
+  env_file: ../.cache/runtime-qa.env
+  networks: [local]
+services:
+  api:
+    <<: *app
+  worker:
+    <<: *app
+    command: ["node", "dist/worker/src/main.js"]
+  web:
+    <<: *app
+    command: ["node", "apps/web/server.js"]
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3100
+    ports: ["127.0.0.1:3102:3100"]
+networks:
+  local:
+    external: true
+    name: expert-search-rc_default

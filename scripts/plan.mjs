@@ -1,0 +1,2 @@
+import {get,run,tx,log} from '../src/db.mjs';import {plans} from '../src/analysis-db.mjs';
+const [id,plan]=process.argv.slice(2);if(!Object.hasOwn(plans,plan)||!get('SELECT id FROM workspaces WHERE id=?',id||'')){console.error('Usage: npm run plan -- WORKSPACE_ID free|starter|professional|agency');process.exit(1)}tx(()=>{run('INSERT INTO workspace_plans VALUES(?,?) ON CONFLICT(workspace_id) DO UPDATE SET plan=excluded.plan',id,plan);log(null,'local_plan_assigned',id)});console.log('Local test plan assigned:',plan,'No payment was collected.');

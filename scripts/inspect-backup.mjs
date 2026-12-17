@@ -1,0 +1,4 @@
+import {DatabaseSync} from 'node:sqlite';
+import {existsSync} from 'node:fs';
+const path=process.argv[2];if(!path||!existsSync(path))throw Error('Usage: npm run backup:inspect -- path-to-backup.sqlite');
+const db=new DatabaseSync(path,{readOnly:true});try{const integrity=db.prepare('PRAGMA integrity_check').get().integrity_check==='ok';const foreignKeys=db.prepare('PRAGMA foreign_key_check').all().length;const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({name})=>({table:name,rows:db.prepare('SELECT count(*) n FROM "'+name.replaceAll('"','""')+'"').get().n}));console.log(JSON.stringify({integrity,foreignKeyViolations:foreignKeys,tables},null,2));if(!integrity||foreignKeys)process.exitCode=1;}finally{db.close();}

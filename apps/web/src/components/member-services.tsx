@@ -1,0 +1,7 @@
+'use client';
+import { useState } from 'react';
+import { Alert,Button } from '../../../../packages/ui/src/index';
+import { request } from '../lib/client';
+import { ServiceCheckboxes } from './admin-services';
+type Member={userId:string;blockedTools?:string[];user:{name:string;email:string}};
+export function MemberServices({workspaceId,members,onSaved}:{workspaceId:string;members:Member[];onSaved:()=>Promise<void>}){const [error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);return <section className="panel"><h2>Service blocks per team member</h2><p>Owners can restrict individual members. These choices cannot enable a service that the workspace template, product access or plan already blocks.</p>{error&&<Alert error>{error}</Alert>}{message&&<Alert>{message}</Alert>}{members.map(member=><details key={member.userId}><summary>{member.user.name} · {member.user.email}</summary><form className="form-stack tool-form" onSubmit={async event=>{event.preventDefault();setBusy(true);setError('');const data=new FormData(event.currentTarget);try{await request(`/api/v1/workspaces/${workspaceId}/members/${member.userId}/services`,{blockedTools:data.getAll('blocked')});setMessage('Service restrictions saved and audited.');await onSaved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}><ServiceCheckboxes name="blocked" label="Block these services" selected={member.blockedTools??[]}/><Button disabled={busy}>Save member service access</Button></form></details>)}</section>;}

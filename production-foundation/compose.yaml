@@ -1,0 +1,40 @@
+# Development infrastructure only; never expose these ports to the internet.
+# No application is deployed by this file.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: expert_suite
+      POSTGRES_USER: expert_suite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong local development password}
+    ports:
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U expert_suite -d expert_suite']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server','--appendonly','yes','--requirepass','${REDIS_PASSWORD:?Set a strong local development password}']
+    ports:
+      - '127.0.0.1:6380:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDISCLI_AUTH" ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set a strong local development password}
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+volumes:
+  pgdata:
+  redisdata:

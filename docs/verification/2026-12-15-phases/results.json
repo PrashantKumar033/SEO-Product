@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-15",
+  "nodeTests": 41,
+  "crawlerTests": 15,
+  "integrationTests": 41,
+  "distinctBrowserFlows": 11,
+  "browserExecution": "Full run: 10 passed; one exact-label test locator failed. Recheck: 2 passed; remaining prefilled-textarea test locator corrected. Final recovery flow: 1 passed. All 11 distinct flows have passed; test locator changes do not alter product code.",
+  "typecheck": "passed",
+  "productionWebBuild": "passed",
+  "finalServiceBuild": "passed",
+  "clientPrivateValueScan": "49 artifacts; no matches against 7 configured private values",
+  "backupRestoreTablesReconciled": [
+    44,
+    46
+  ],
+  "runtime": {
+    "readiness": {
+      "status": "ready",
+      "database": "ok",
+      "redis": "ok",
+      "worker": "ok"
+    },
+    "publicAndAdminPageRoutes": 8,
+    "openApiConnectionsAndDefaults": true,
+    "unauthenticatedConnectionsDenied": true,
+    "providerRequestsMade": 0
+  },
+  "customerState": {
+    "users": 3,
+    "roles": [
+      {
+        "_count": {
+          "_all": 2
+        },
+        "platformRole": "user"
+      },
+      {
+        "_count": {
+          "_all": 1
+        },
+        "platformRole": "super_admin"
+      }
+    ],
+    "activeScanJobs": 0,
+    "activeToolJobs": 0,
+    "dueSchedules": 0,
+    "providerAttempts": 0,
+    "appliedMigrations": 10
+  },
+  "liveExternalProviderRequests": 0,
+  "browserFlows": [
+    "Search Console displays reserved/completed credits, blocks exhausted refreshes and keeps saved reports readable",
+    "audit dashboards show the latest queued run and expose partial provider results with sample scope",
+    "closed signup and super-admin-managed user profiles work through verification, password setup, disable and reset",
+    "lost submission recovers one content check across reload; defaults and reviewed responsive HTML remain safe",
+    "page source, reviewed content export, Google saved evidence and complete schedule settings work at mobile widths",
+    "public products: all six widths, distinct themes, accessible navigation and no overflow",
+    "real browser onboarding, host-specific SSO, teams, CSRF, account settings and password reset",
+    "super admin alone manages admin credentials; first login, disable, reset and responsive UI work end to end",
+    "super-admin connections distinguish saved success/failure without making a provider request; admin sections stay separate",
+    "super-admin plan/template controls are enforced, edited limits survive seeding and user lists paginate",
+    "verification previews and link checks are harmless; only an explicit CSRF-protected confirmation verifies"
+  ]
+}

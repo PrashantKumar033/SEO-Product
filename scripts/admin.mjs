@@ -1,0 +1,2 @@
+import {run,get,log} from '../src/db.mjs';import {emailOf} from '../src/security.mjs';
+const email=emailOf(process.argv[2]);const u=get('SELECT * FROM users WHERE email=?',email);if(!u||!u.verified){console.error('Register and verify the account first. Usage: npm run admin -- email@example.com');process.exit(1)}run('UPDATE users SET admin=1 WHERE id=?',u.id);log(u.id,'local_admin_provision',u.id);console.log('Local admin provisioned:',email);

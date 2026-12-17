@@ -1,0 +1,6 @@
+import { ReadableTable } from './readable-table';
+type PageEvidence={url:string;categories:{category:string;status:string;passed:number;checked:number;warnings:number;scope:string;checks:{code:string;status:string}[];notes:{code:string;detail:string}[]}[]};
+export function AuditEvidenceTable({pages}:{pages?:PageEvidence[]}){
+ if(!pages?.length)return null;
+ return <details className="panel"><summary>Page-by-page checks: passed, warnings and not checked</summary><p>These evidence counts do not change the html-v2 score. A pass covers the listed checks only.</p>{pages.map(page=><section key={page.url}><h3 className="wrap-anywhere">{page.url}</h3><ReadableTable headers={['Category','Evidence status','Measured checks','Details']}>{page.categories.map(item=><tr key={item.category}><td>{item.category.replaceAll('-',' ')}</td><td>{item.status==='not_checked'?'Not checked':item.status==='pass'?'Passed measured checks':'Needs review'}</td><td>{item.passed} / {item.checked} passed; {item.warnings} findings</td><td><details><summary>View evidence</summary><p>{item.scope}</p><ul>{item.checks.map(check=><li key={check.code}>{check.code}: {check.status}</li>)}{item.notes.map(note=><li key={note.code}>{note.detail}</li>)}</ul>{!item.checked&&!item.warnings&&<p>No check was recorded in this category.</p>}</details></td></tr>)}</ReadableTable></section>)}</details>;
+}

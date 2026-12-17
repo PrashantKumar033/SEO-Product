@@ -1,0 +1,59 @@
+name: Release candidate verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:crawler
+      - run: bash -n deployment/install-private-staging.sh
+  production-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://expert:ci-only-test@127.0.0.1:55432/expert
+      REDIS_URL: redis://127.0.0.1:56379
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: expert
+          POSTGRES_DB: expert
+          POSTGRES_PASSWORD: ci-only-test
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U expert -d expert" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports: ["56379:6379"]
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ["51025:1025", "58025:8025"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run setup:local
+      - run: npm run db:generate
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: npm run test:production
+      - run: npm run build
+      - run: node scripts/check-client-secrets.mjs
+      - run: npm run test:e2e

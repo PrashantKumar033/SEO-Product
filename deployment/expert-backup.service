@@ -1,0 +1,13 @@
+[Unit]
+Description=iTSoftExpert PostgreSQL backup
+After=network-online.target
+[Service]
+Type=oneshot
+User=expertbackup
+EnvironmentFile=/etc/expert-search/backup.env
+ExecStart=/opt/expert-search/deployment/backup-postgres.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/expert-search
+ProtectHome=true

@@ -1,0 +1,32 @@
+name: expert-search-egress-qa
+services:
+  egress:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.egress
+    networks: [isolated, outbound]
+  verify:
+    image: python:3.14-slim
+    command: ["python", "/qa/network-egress.py"]
+    environment:
+      CRAWLER_PROXY_URL: http://egress:3128
+    volumes: ["../tests:/qa:ro", "../engines:/engines:ro"]
+    networks: [isolated]
+    depends_on: [egress]
+  browser-verify:
+    profiles: [browser]
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.browser
+    environment:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    volumes: ["../packages:/app/packages:ro", "../tests/browser-engine-smoke.ts:/app/tests/browser-engine-smoke.ts:ro"]
+    networks: [isolated]
+    depends_on: [egress]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    shm_size: 256m
+    mem_limit: 1536m
+networks:
+  isolated: {internal: true}
+  outbound: {}

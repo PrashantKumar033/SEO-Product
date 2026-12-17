@@ -1,0 +1,845 @@
+# MASTER DEVELOPMENT PROMPT — PHASE 0
+
+## PROJECT: ITSOFTEXPERT SEARCH INTELLIGENCE SUITE
+
+Act as a senior SaaS product architect, full-stack developer, UI/UX designer, database architect, security engineer and QA engineer.
+
+Build the foundation of a premium commercial SaaS ecosystem for iTSoftExpert (https://www.itsoftexpert.com/).
+
+The ecosystem will contain two independently branded but fully interconnected products:
+
+1. ExpertAudit AI — AI Website and SEO Audit Platform.
+2. ExpertVisibility AI — AI Search Visibility and GEO Intelligence Platform.
+
+This is a real commercial product intended for Indian and international customers, not a portfolio project or a static dashboard demonstration.
+
+Implement Phase 0 completely. Write actual files, install compatible dependencies, initialize the database, run migrations, execute tests and verify the application in a browser wherever the environment permits.
+
+Do not merely provide explanations or sample code.
+
+## 1. DEVELOPMENT RULES
+
+- Inspect the current workspace before creating or modifying files.
+- If the workspace is empty, initialize the new monorepo.
+- If files already exist, understand and preserve valid existing work.
+- Do not modify the existing iTSoftExpert live website or unrelated projects.
+- Use stable, mutually compatible dependency versions.
+- Commit the dependency lockfile.
+- Do not use deprecated APIs or abandoned libraries.
+- Do not hardcode API credentials, database passwords or production secrets.
+- Do not fabricate audit results or AI visibility data.
+- Do not implement non-functional buttons that pretend to perform successful operations.
+- Separate implemented functionality from upcoming functionality.
+- Fix build errors, type errors and relevant test failures before marking Phase 0 complete.
+
+## 2. TECHNOLOGY STACK
+
+Use:
+
+- Next.js App Router.
+- React and TypeScript with strict typing.
+- Tailwind CSS.
+- shadcn/ui or equivalent accessible component primitives.
+- Lucide icons.
+- Motion or Framer Motion for meaningful animations.
+- Recharts for analytics visualization.
+- NestJS backend.
+- PostgreSQL.
+- Prisma ORM.
+- Redis.
+- BullMQ.
+- Docker Compose for local infrastructure.
+- npm workspaces.
+- Zod or compatible request-validation contracts.
+- Playwright for end-to-end testing.
+- Appropriate unit and integration testing frameworks.
+
+Use a modular monorepo. Avoid unnecessary microservice complexity.
+
+## 3. PROJECT STRUCTURE
+
+Create a maintainable structure similar to:
+
+    itsoftexpert-search-intelligence/
+      apps/
+        web/
+        api/
+        worker/
+      packages/
+        database/
+        contracts/
+        ui/
+        crawler-engine/
+        seo-engine/
+        performance-engine/
+        visibility-engine/
+        ai-providers/
+        scoring-engine/
+        report-engine/
+      infrastructure/
+      docs/
+      tests/
+      docker-compose.yml
+      package.json
+      .env.example
+      .gitignore
+      README.md
+
+Phase 0 should implement the shared platform and initial worker infrastructure. Future analysis-engine packages may contain documented interfaces and scaffolding, but must not pretend to contain working analysis algorithms.
+
+## 4. TWO INDEPENDENT PRODUCT WEBSITES
+
+Create two distinct public product websites.
+
+Local development URLs:
+
+- http://localhost:3000/audit
+- http://localhost:3000/visibility
+
+Proposed future production domains:
+
+- https://audit.itsoftexpert.com
+- https://visibility.itsoftexpert.com
+- https://account.itsoftexpert.com
+
+Use environment-driven URL configuration.
+
+Initially implement both websites within one Next.js application using separate product layouts and route groups. Prepare the architecture for future host-based routing and central authentication without breaking local development.
+
+Each website must have its own:
+
+- Homepage.
+- Product identity.
+- Hero section.
+- Product navigation.
+- Feature sections.
+- Product-specific illustrations.
+- Dashboard layout and sidebar navigation.
+- Metadata and SEO configuration.
+- Pricing page structure.
+- Footer.
+- Product-specific accent colors.
+
+Both websites must clearly show "By iTSoftExpert."
+
+Do not make both websites identical except for the heading. Give them distinct visual storytelling while retaining a consistent shared design system.
+
+## 5. MANDATORY PRODUCT SWITCHING
+
+This is a core requirement.
+
+Create a highly visible product-switcher control in both public websites and authenticated dashboards.
+
+Public website header:
+
+- Current product logo.
+- Product navigation.
+- Switch Product button.
+- Login.
+- Get Started.
+
+Product-switcher dropdown:
+
+- ExpertAudit AI — Website and SEO Intelligence.
+- ExpertVisibility AI — AI Search and GEO Intelligence.
+
+Use product icons, short descriptions and an active-product indicator.
+
+Also provide direct cross-product CTA sections within each homepage.
+
+Authenticated dashboard:
+
+- Include a product switcher at the top of the sidebar or top navigation.
+- Include a direct switch button for the other product.
+- Preserve the current workspace and selected website project.
+- Preserve authentication.
+- Preserve permitted project context across page refreshes.
+- Never create a duplicate project when switching products.
+- Do not require the customer to enter the website URL again.
+- Do not require the customer to log in again.
+- Enforce product entitlement and workspace authorization on the backend.
+- If the other product is unavailable under the current plan, show a meaningful activation or plan-information screen.
+- If no project is selected, open the authorized project selector.
+
+Example local routes:
+
+    /app/audit/projects/:projectId/overview
+    /app/visibility/projects/:projectId/overview
+
+Switching products must navigate between the correct product routes using the same authorized project ID.
+
+Do not pass authentication tokens in query strings.
+
+For future subdomain deployment, document a secure central authentication approach using established single sign-on mechanisms and host-specific sessions. Do not rely on insecure unrestricted shared-domain cookies.
+
+## 6. SHARED ACCOUNT AND WORKSPACE SYSTEM
+
+Both products must use one account system and one shared source of truth for customer projects.
+
+Implement:
+
+- Registration.
+- Login.
+- Logout.
+- Email verification.
+- Forgot password.
+- Reset password.
+- Secure session management.
+- Account settings.
+- Workspace creation.
+- Workspace switching.
+- Workspace member management.
+- Website project creation.
+- Website project editing.
+- Project archiving.
+- Product access management.
+- Product switching.
+
+Use a maintained authentication solution where practical.
+
+Configure a local development email-testing service such as Mailpit so that verification and password-reset flows can be tested without sending real emails.
+
+Implement server-side permission checks.
+
+Never trust the client-provided workspace ID or project ID without authorization validation.
+
+Support these roles:
+
+- Platform Super Admin.
+- Workspace Owner.
+- Workspace Admin.
+- Workspace Analyst.
+- Workspace Viewer.
+
+Super Admin permissions must be separate from normal workspace permissions.
+
+Public registration must never grant administrative privileges.
+
+## 7. DATABASE FOUNDATION
+
+Design and implement Prisma schema models for:
+
+- User.
+- Session.
+- Account or credential identity.
+- EmailVerificationToken.
+- PasswordResetToken.
+- Workspace.
+- WorkspaceMember.
+- WorkspaceInvitation.
+- Project.
+- ProjectDomain.
+- Product.
+- ProductEntitlement.
+- Plan.
+- Subscription.
+- UsageLedger.
+- AuditRun.
+- VisibilityRun.
+- JobExecution.
+- ProviderConfiguration.
+- Notification.
+- AuditLog.
+
+Use additional models only where justified.
+
+Required database rules:
+
+- A workspace may contain multiple website projects.
+- A website project may use either or both products.
+- Audit and visibility runs reference the same shared project record.
+- Tenant-owned records must include appropriate workspace relationships.
+- Normalize domain names consistently.
+- Enforce valid uniqueness constraints.
+- Use database transactions for related state changes.
+- Store timestamps consistently in UTC.
+- Protect foreign keys and record ownership.
+- Store token hashes where appropriate.
+- Never store plain-text passwords.
+- Use safe archival and deletion behavior.
+
+Create migrations and a documented development seed process.
+
+Do not create default production administrator credentials.
+
+Provide a secure administrator provisioning command.
+
+## 8. DESIGN SYSTEM — IMPORTANT
+
+The UI must look like a premium international SaaS application.
+
+Reference the quality of WebFX, Semrush, Ahrefs, Linear, Stripe and modern AI intelligence platforms, but create an original design. Do not copy their trademarks, illustrations or exact interfaces.
+
+Shared design language:
+
+- Clean white and soft-neutral backgrounds.
+- Premium typography using Geist, Inter or a comparable font.
+- Strong visual hierarchy.
+- Generous but controlled spacing.
+- Consistent icon sizes.
+- Accessible text contrast.
+- Subtle borders.
+- Restrained shadows.
+- Professional data tables.
+- Beautiful loading states.
+- Thoughtful empty states.
+- Clear error states.
+- Consistent forms.
+- Responsive layouts.
+
+ExpertAudit AI theme:
+
+- Primary: #2563EB.
+- Secondary: #0891B2.
+- Dark text: #0F172A.
+- Soft blue accents.
+
+ExpertVisibility AI theme:
+
+- Primary: #7C3AED.
+- Secondary: #6366F1.
+- Dark text: #0F172A.
+- Soft violet accents.
+
+Store design tokens centrally and implement product-specific theme variables.
+
+Avoid:
+
+- Excessive gradients.
+- Excessive glassmorphism.
+- Giant empty cards.
+- Randomly positioned elements.
+- Generic template layouts.
+- Unnecessary decorative animations.
+- Disconnected dashboard sections.
+- Horizontal overflow.
+- Inconsistent typography.
+- Fake customer testimonials.
+- Fake client logos.
+- Fake statistics.
+
+The application must be visually polished on desktop, tablet and mobile.
+
+Test widths of 360px, 390px, 768px, 1024px and 1440px.
+
+## 9. EXPERTAUDIT AI PUBLIC HOMEPAGE
+
+Build a complete responsive homepage with the following sections:
+
+### Header
+
+- ExpertAudit AI logo.
+- Features.
+- How It Works.
+- Solutions.
+- Pricing.
+- Product Switcher.
+- Login.
+- Get Started.
+
+### Hero
+
+Headline:
+
+"Understand your website. Unlock its full potential."
+
+Supporting text:
+
+"Discover technical SEO issues, improve website performance and uncover actionable opportunities with intelligent website analysis."
+
+Add:
+
+- Website URL input.
+- Analyze Website CTA.
+- Premium interactive website audit illustration.
+- Small trust and privacy explanation.
+- Animated scanning visualization.
+
+The URL form must validate and preserve the entered domain during registration or onboarding.
+
+In Phase 0, if the real audit engine is not available, clearly state that analysis is not available yet. Never display fabricated results.
+
+### Website health visualization
+
+Use a polished example report illustration with an explicit "Illustrative preview" label.
+
+### Product features
+
+Present:
+
+- Technical SEO.
+- Website crawling.
+- Performance.
+- On-page SEO.
+- Accessibility.
+- Broken links.
+- Structured data.
+- AI recommendations.
+
+### How it works
+
+Explain:
+
+1. Add your website.
+2. Run a website analysis.
+3. Understand verified issues.
+4. Apply actionable improvements.
+5. Monitor progress.
+
+### Interactive issue explanation
+
+Create an educational example that demonstrates how a detected issue may be explained and resolved.
+
+Label the example appropriately.
+
+### Industry solutions
+
+Include:
+
+- Businesses.
+- SEO agencies.
+- Developers.
+- E-commerce.
+- Marketing teams.
+
+### Cross-product section
+
+Headline:
+
+"Your website is optimized. But is your brand visible in AI search?"
+
+Introduce ExpertVisibility AI.
+
+Add a working CTA:
+
+"Explore ExpertVisibility AI"
+
+### Pricing preview
+
+Display proposed plan structures without presenting unimplemented paid services as available for purchase.
+
+### FAQ and footer
+
+Create accessible FAQ accordions and a professional footer with functional links.
+
+## 10. EXPERTVISIBILITY AI PUBLIC HOMEPAGE
+
+Build a separate premium homepage.
+
+### Hero
+
+Headline:
+
+"Be discovered in the age of AI search."
+
+Supporting text:
+
+"Understand how AI-powered search experiences represent your brand, track competitors and uncover new opportunities for discovery."
+
+Add:
+
+- Website or brand input.
+- Get Started CTA.
+- Animated AI-search visualization.
+- Brand and citation tracking illustration.
+
+### AI search visualization
+
+Create an interactive educational visualization showing a sample discovery query, example brand mentions and source citations.
+
+Do not imply it is a live provider response.
+
+### Features
+
+Include:
+
+- Brand mention monitoring.
+- AI prompt tracking.
+- Competitor comparison.
+- Source and citation analysis.
+- Historical trends.
+- GEO recommendations.
+- Content opportunity analysis.
+
+### Provider section
+
+Explain planned integrations with:
+
+- OpenAI web search API.
+- Gemini grounded search.
+- Perplexity search API.
+
+Only mark providers as connected when credentials and actual integration verification exist.
+
+Do not imply API results exactly reproduce consumer-facing ChatGPT, Gemini or Google AI Overviews.
+
+### How it works
+
+Explain:
+
+1. Add website and brand.
+2. Define relevant customer questions.
+3. Select supported AI search providers.
+4. Analyze sampled responses.
+5. Monitor visibility and improvement opportunities.
+
+### Cross-product section
+
+Headline:
+
+"Improve the website behind your AI search visibility."
+
+Introduce ExpertAudit AI and add a working switch CTA.
+
+### Pricing, FAQ and footer
+
+Maintain design consistency with ExpertAudit while preserving the distinct product identity.
+
+## 11. ANIMATION AND USER EXPERIENCE
+
+Animations should make both products easier to understand.
+
+ExpertAudit animations:
+
+- Website scanning.
+- Page discovery.
+- Issue detection.
+- SEO health visualization.
+- Subtle report transitions.
+- Animated connecting paths between related features.
+
+ExpertVisibility animations:
+
+- Customer prompt entering an AI search interface.
+- Discovery of example brands and sources.
+- Citation connections.
+- Visibility trend visualization.
+- Competitor comparison transitions.
+
+Use purposeful scroll-triggered animations and smooth transitions.
+
+Do not animate every element.
+
+Avoid scroll hijacking, excessive parallax, long loading intros and expensive background effects.
+
+Respect prefers-reduced-motion.
+
+Ensure animations do not introduce layout shifts or accessibility problems.
+
+## 12. AUTHENTICATED CUSTOMER DASHBOARDS
+
+Create fully responsive application shells.
+
+Shared header:
+
+- Product identity.
+- Product switcher.
+- Workspace selector.
+- Website project selector.
+- Notifications.
+- User profile menu.
+
+ExpertAudit sidebar:
+
+- Overview.
+- Website Audit.
+- Crawl Results.
+- Technical SEO.
+- Performance.
+- Content Analysis.
+- Internal Links.
+- Structured Data.
+- AI Recommendations.
+- Monitoring.
+- Reports.
+- Settings.
+
+ExpertVisibility sidebar:
+
+- Overview.
+- Brand Visibility.
+- Prompt Tracker.
+- AI Providers.
+- Competitors.
+- Mentions.
+- Citations.
+- Content Opportunities.
+- GEO Recommendations.
+- Monitoring.
+- Reports.
+- Settings.
+
+Upcoming feature pages must use polished explanatory empty states showing their current availability.
+
+Do not populate customer dashboards with fabricated production metrics.
+
+Implement actual project data and account information.
+
+Implement a dedicated read-only demonstration experience for sample analytics, separate from customer data.
+
+## 13. CUSTOMER ONBOARDING FLOW
+
+Implement this complete flow:
+
+1. Visitor opens either product homepage.
+2. Visitor enters a domain or selects Get Started.
+3. Registration or login opens.
+4. Preserve the selected product and entered website securely.
+5. Customer creates or selects a workspace.
+6. Customer creates or selects a website project.
+7. Customer opens the appropriate product dashboard.
+8. Customer switches to the other product.
+9. The same workspace and project remain selected.
+10. Customer can return to the original product.
+
+Prevent open redirects.
+
+Validate input on both frontend and backend.
+
+Handle duplicate domains within the same workspace.
+
+Allow separate authorized workspaces to manage the same public domain without exposing each other's records.
+
+## 14. SUPER ADMIN PANEL
+
+Create a separate protected Super Admin panel.
+
+Implement real foundation-level views for:
+
+- Total registered users.
+- Workspaces.
+- Website projects.
+- User management.
+- Workspace management.
+- Product catalog.
+- Product entitlements.
+- Plan configuration.
+- Job execution status.
+- Application health.
+- Audit logs.
+
+Prepare empty states for future:
+
+- Revenue analytics.
+- API consumption.
+- Audit processing statistics.
+- AI provider costs.
+- Subscription payments.
+
+Use professional tables with pagination, sorting, filtering, search, status indicators and meaningful row actions.
+
+Sensitive administration actions must require backend authorization and create audit-log records.
+
+Do not implement unrestricted impersonation.
+
+## 15. API AND WORKER FOUNDATION
+
+Implement versioned REST APIs for:
+
+- Authentication.
+- Session.
+- Current user.
+- Workspaces.
+- Workspace members.
+- Invitations.
+- Projects.
+- Products.
+- Entitlements.
+- Admin management.
+- Health and readiness.
+
+Generate or maintain an OpenAPI contract.
+
+Set up Redis and BullMQ.
+
+Implement a safe development-only test job to verify:
+
+- Job submission.
+- Worker processing.
+- Retry handling.
+- Failure tracking.
+- Job status persistence.
+- Graceful shutdown.
+
+Prepare independent job interfaces for website audits and visibility analysis.
+
+Do not execute arbitrary website crawling or external AI calls in Phase 0.
+
+## 16. SECURITY REQUIREMENTS
+
+Security must be implemented from the beginning.
+
+Required:
+
+- Password hashing using an appropriate maintained password-hashing library.
+- Secure, revocable sessions.
+- HttpOnly cookies.
+- Secure production cookie configuration.
+- Appropriate SameSite and CSRF protection.
+- Strict production CORS configuration.
+- Request validation.
+- Authentication rate limiting.
+- Email-token expiry and single-use enforcement.
+- Server-side RBAC.
+- Tenant isolation.
+- Safe logging.
+- Secret redaction.
+- Security headers.
+- Protection against open redirects.
+- Protection against IDOR.
+- Input length limits.
+- Session invalidation after password reset where appropriate.
+
+Prepare a shared URL-safety module for future website crawling.
+
+The future crawler must reject unsafe protocols, localhost, private networks, link-local addresses, cloud metadata endpoints and unsafe DNS resolutions. It must validate redirects, prevent DNS-rebinding bypasses and enforce network-level egress restrictions.
+
+Do not expose API keys to the frontend.
+
+Do not add external paid API calls before usage controls and credentials are configured.
+
+Use strict environment validation and fail safely when required production configuration is missing.
+
+## 17. FUTURE AI ANALYSIS CONTRACTS
+
+Define interfaces for future provider integrations, but do not fabricate their implementation.
+
+Prepare:
+
+- AI provider registry.
+- Prompt execution request.
+- Provider response metadata.
+- Source citations.
+- Token and cost usage.
+- Model identifiers.
+- Geographic and language context.
+- Execution status.
+- Error and retry information.
+
+AI visibility measurements must distinguish:
+
+- Unbranded discovery prompts.
+- Branded prompts.
+- Brand mention rate.
+- Domain citation rate.
+- Competitor mention rates.
+- Successful and failed executions.
+
+Do not claim that API samples represent all consumer AI searches.
+
+Future website audit scoring must be deterministic and evidence-based. AI may explain findings but must not invent issues or measured scores.
+
+## 18. REQUIRED ACCEPTANCE TESTS
+
+Write automated tests for all implemented Phase 0 features.
+
+At minimum verify:
+
+1. Both public websites load.
+2. Both product homepages are visually distinct.
+3. Product switcher works in both directions.
+4. Public website URL input validation works.
+5. Registration works.
+6. Duplicate registration is handled.
+7. Email verification works locally.
+8. Login works.
+9. Invalid login is rejected.
+10. Logout works.
+11. Password reset works.
+12. Protected pages reject unauthenticated users.
+13. Workspace creation works.
+14. Website project creation works.
+15. Duplicate projects are handled correctly.
+16. Product switching preserves the selected project.
+17. Product switching preserves the workspace.
+18. Product switching preserves authentication.
+19. Direct product URL navigation works.
+20. Browser refresh preserves authorized context.
+21. Unauthorized workspace access is denied.
+22. Unauthorized project access is denied.
+23. Workspace viewers cannot perform restricted writes.
+24. Normal users cannot access Super Admin.
+25. Super Admin provisioning works.
+26. Redis connection works.
+27. Test queue jobs process successfully.
+28. Failed jobs are correctly recorded.
+29. Invalid URL schemes and private-address inputs are rejected by the URL-safety module.
+30. No production secrets appear in client bundles or logs.
+31. Mobile navigation works.
+32. No horizontal overflow at the required screen widths.
+33. No broken internal links in implemented pages.
+34. No fabricated analytics appear in customer dashboards.
+35. Production build succeeds.
+36. Type checking succeeds.
+37. Linting succeeds.
+
+Run relevant unit, integration and browser tests.
+
+Capture actual desktop and mobile screenshots where browser tooling is available.
+
+Review the screenshots and improve visual defects before completion.
+
+## 19. DOCUMENTATION
+
+Create:
+
+- README.md.
+- docs/PRODUCT-REQUIREMENTS.md.
+- docs/ARCHITECTURE.md.
+- docs/DATABASE.md.
+- docs/SECURITY.md.
+- docs/API.md.
+- docs/PRODUCT-SWITCHING.md.
+- docs/LOCAL-SETUP.md.
+- docs/TESTING.md.
+- docs/DEPLOYMENT-PLAN.md.
+- docs/PHASE-TRACKER.md.
+- docs/PHASE-0-COMPLETION.md.
+
+Document exact commands for Windows PowerShell and production Linux environments.
+
+Provide local application URLs, infrastructure ports, environment variable descriptions and administrator provisioning steps.
+
+Document future subdomain routing and central authentication.
+
+Record architecture decisions and their tradeoffs.
+
+## 20. PHASE 0 COMPLETION CRITERIA
+
+Phase 0 is complete only when:
+
+- Both product websites have been implemented.
+- Both websites have professional responsive public interfaces.
+- Both dashboards have been implemented.
+- Product switching works.
+- Shared authentication works.
+- Shared workspace and project data work.
+- Database migrations succeed.
+- Security checks are implemented.
+- Super Admin foundation works.
+- Redis and queue-worker infrastructure work.
+- Required tests pass.
+- Production build succeeds.
+- Documentation is complete.
+
+If any requirement cannot be completed due to missing dependencies, credentials or environment restrictions, report the exact blocker.
+
+Never claim that tests passed without executing them.
+
+At completion, provide:
+
+- Implemented features.
+- Files and modules created.
+- Database migration status.
+- Exact test commands and actual test results.
+- Local URLs.
+- Browser testing results.
+- Known limitations.
+- Security considerations.
+- Exact manual verification steps.
+- Remaining work.
+- Readiness assessment for Phase 1.
+
+Do not begin Phase 1 website crawling until Phase 0 acceptance criteria have been reviewed.
+
+Start implementing Phase 0 now.

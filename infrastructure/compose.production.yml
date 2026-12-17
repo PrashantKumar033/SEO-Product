@@ -1,0 +1,152 @@
+name: expert-search-production
+x-app: &app
+  build:
+    context: ..
+    dockerfile: infrastructure/Dockerfile
+    target: runtime
+  environment: &server-environment
+    NODE_ENV: production
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Required}
+    INTERNAL_PROXY_SECRET: ${INTERNAL_PROXY_SECRET:?Required}
+    AUDIT_ORIGIN: ${AUDIT_ORIGIN:?Required}
+    VISIBILITY_ORIGIN: ${VISIBILITY_ORIGIN:?Required}
+    SMTP_HOST: ${SMTP_HOST:?Production SMTP required}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:?Production SMTP credentials required}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:?Production SMTP credentials required}
+    SMTP_SECURE: ${SMTP_SECURE:-false}
+    MAIL_FROM: ${MAIL_FROM:?Verified sender required}
+    QUEUE_PREFIX: ${QUEUE_PREFIX:-expert-analysis-v1}
+    ALLOW_PAID_AI: ${ALLOW_PAID_AI:-false}
+    ENABLE_GEMINI_GROUNDING: ${ENABLE_GEMINI_GROUNDING:-false}
+    ENABLE_PAGESPEED: ${ENABLE_PAGESPEED:-true}
+    MAX_DAILY_AI_REQUESTS: ${MAX_DAILY_AI_REQUESTS:-10}
+    MAX_DAILY_PAGESPEED_REQUESTS: ${MAX_DAILY_PAGESPEED_REQUESTS:-10}
+    MAX_DAILY_SEARCH_CONSOLE_REQUESTS: ${MAX_DAILY_SEARCH_CONSOLE_REQUESTS:-50}
+    MAX_DAILY_RANKING_REQUESTS: ${MAX_DAILY_RANKING_REQUESTS:-10}
+    ALLOW_PAID_SERP: ${ALLOW_PAID_SERP:-false}
+    SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-}
+    PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY:-}
+    PERPLEXITY_MODEL: ${PERPLEXITY_MODEL:-}
+    PAGESPEED_API_KEY: ${PAGESPEED_API_KEY:-}
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+  networks: [backend]
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: expert
+      POSTGRES_DB: expert
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Required}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Production app password required}
+      MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD:?Production migration password required}
+    volumes: ["postgres:/var/lib/postgresql/data", "./init-roles.sh:/docker-entrypoint-initdb.d/10-expert-roles.sh:ro"]
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expert -d expert"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://expert_migrator:${MIGRATION_DATABASE_PASSWORD}@postgres:5432/expert
+    command: ["sh", "-c", "npm run db:migrate && npm run db:seed"]
+    restart: "no"
+    read_only: false
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *app
+    environment:
+      <<: *server-environment
+      NODE_ENV: production
+      DATABASE_URL: postgresql://expert_app:${APP_DATABASE_PASSWORD}@postgres:5432/expert
+      REDIS_URL: redis://redis:6379
+      API_BIND: 0.0.0.0
+      API_PORT: 4100
+      GSC_CLIENT_ID: ${GSC_CLIENT_ID:-}
+      GSC_CLIENT_SECRET: ${GSC_CLIENT_SECRET:-}
+      INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:-}
+      NODE_USE_ENV_PROXY: 1
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: postgres,redis,localhost,127.0.0.1
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    mem_limit: 768m
+    cpus: 1
+    networks: [backend, outbound]
+  web:
+    <<: *app
+    command: ["node", "apps/web/server.js"]
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3100
+      API_INTERNAL_URL: http://api:4100
+      TRUST_PROXY: "true"
+      INTERNAL_PROXY_SECRET: ${INTERNAL_PROXY_SECRET:?Required}
+      AUDIT_ORIGIN: ${AUDIT_ORIGIN:?Required}
+      VISIBILITY_ORIGIN: ${VISIBILITY_ORIGIN:?Required}
+    ports: ["127.0.0.1:3100:3100"]
+    depends_on: [api]
+    mem_limit: 768m
+    cpus: 1
+  worker:
+    <<: *app
+    command: ["node", "dist/worker/src/main.js"]
+    environment:
+      <<: *server-environment
+      NODE_ENV: production
+      DATABASE_URL: postgresql://expert_app:${APP_DATABASE_PASSWORD}@postgres:5432/expert
+      REDIS_URL: redis://redis:6379
+      NODE_USE_ENV_PROXY: 1
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: postgres,redis,localhost,127.0.0.1
+      CRAWLER_PROXY_URL: http://egress:3128
+      ENABLE_RENDERED_ANALYSIS: "false"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      egress: {condition: service_started}
+    mem_limit: 1024m
+    cpus: 1
+  egress:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.egress
+    volumes: ["./squid.conf:/etc/squid/squid.conf:ro"]
+    networks: [backend, outbound]
+    restart: unless-stopped
+    mem_limit: 256m
+networks:
+  backend: {internal: true}
+  outbound: {}
+volumes:
+  postgres:
+  redis:
