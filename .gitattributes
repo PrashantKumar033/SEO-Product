@@ -7,3 +7,4 @@
 *.service text eol=lf
 *.timer text eol=lf
 .env.example text eol=lf
+.zip text eol=lf
